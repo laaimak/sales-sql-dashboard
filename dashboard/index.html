@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Дашборд продаж — интернет-магазин</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#F5F6F9;
+    --surface:#FFFFFF;
+    --border:#E3E6EC;
+    --text:#161A22;
+    --muted:#6B7280;
+    --accent:#2954A3;
+    --accent-soft:#E9EFF9;
+    --amber:#E0912E;
+    --teal:#1B8A6B;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'Inter', sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    padding:32px 40px 64px;
+  }
+  .wrap{max-width:1180px;margin:0 auto;}
+
+  header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    flex-wrap:wrap;
+    gap:16px;
+    border-bottom:2px solid var(--text);
+    padding-bottom:18px;
+    margin-bottom:28px;
+  }
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:12.5px;
+    color:var(--accent);
+    letter-spacing:.02em;
+  }
+  h1{
+    font-size:26px;
+    margin:4px 0 0;
+    font-weight:700;
+    letter-spacing:-0.01em;
+  }
+  .period{
+    font-family:var(--mono);
+    font-size:12.5px;
+    color:var(--muted);
+    text-align:right;
+  }
+
+  .kpi-row{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:16px;
+    margin-bottom:28px;
+  }
+  .kpi{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:18px 20px;
+    position:relative;
+    overflow:hidden;
+  }
+  .kpi::before{
+    content:"";
+    position:absolute; top:0; left:0; width:3px; height:100%;
+    background:var(--accent);
+  }
+  .kpi-label{
+    font-size:11.5px;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:var(--muted);
+    font-weight:600;
+  }
+  .kpi-value{
+    font-family:var(--mono);
+    font-size:26px;
+    font-weight:600;
+    margin-top:6px;
+    font-variant-numeric:tabular-nums;
+  }
+
+  .section{margin-bottom:28px;}
+  .section-title{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-family:var(--mono);
+    font-size:13px;
+    color:var(--accent);
+    margin-bottom:12px;
+  }
+  .section-title::before{content:"--";color:var(--muted);}
+  .section-title .dot{
+    width:6px;height:6px;border-radius:50%;background:var(--amber);
+    margin-left:auto;
+  }
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:20px;
+  }
+
+  .grid-2{
+    display:grid;
+    grid-template-columns:1.3fr 1fr;
+    gap:16px;
+    align-items:stretch;
+  }
+  .grid-2b{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px;
+  }
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  thead th{
+    text-align:left;
+    font-family:var(--mono);
+    font-weight:600;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+    color:var(--muted);
+    padding:0 8px 8px;
+    border-bottom:1px solid var(--border);
+  }
+  tbody td{
+    padding:9px 8px;
+    border-bottom:1px solid #F0F1F4;
+  }
+  tbody tr:last-child td{border-bottom:none;}
+  td.num{font-family:var(--mono);text-align:right;font-variant-numeric:tabular-nums;}
+  td.rank{color:var(--muted);font-family:var(--mono);width:24px;}
+  .cat-tag{
+    display:inline-block;
+    font-size:11px;
+    color:var(--accent);
+    background:var(--accent-soft);
+    padding:1px 7px;
+    border-radius:20px;
+    margin-top:2px;
+  }
+
+  canvas{max-height:280px;}
+
+  footer{
+    margin-top:36px;
+    padding-top:16px;
+    border-top:1px solid var(--border);
+    font-family:var(--mono);
+    font-size:11.5px;
+    color:var(--muted);
+    display:flex;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+
+  @media (max-width:860px){
+    body{padding:20px;}
+    .kpi-row{grid-template-columns:repeat(2,1fr);}
+    .grid-2, .grid-2b{grid-template-columns:1fr;}
+    .period{text-align:left;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="eyebrow">SELECT * FROM sales_analytics</div>
+      <h1>Дашборд продаж интернет-магазина</h1>
+    </div>
+    <div class="period">период: июль 2025 — июнь 2026<br>источник: SQLite (PostgreSQL-совместимая схема)</div>
+  </header>
+
+  <div class="kpi-row">
+    <div class="kpi">
+      <div class="kpi-label">Выручка</div>
+      <div class="kpi-value" id="kpi-revenue">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Заказов</div>
+      <div class="kpi-value" id="kpi-orders">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Средний чек</div>
+      <div class="kpi-value" id="kpi-aov">—</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Клиентов</div>
+      <div class="kpi-value" id="kpi-customers">—</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">monthly_revenue<span class="dot"></span></div>
+    <div class="card">
+      <canvas id="chartMonthly"></canvas>
+    </div>
+  </div>
+
+  <div class="section grid-2">
+    <div>
+      <div class="section-title">top_products<span class="dot"></span></div>
+      <div class="card">
+        <table>
+          <thead><tr><th>#</th><th>Товар</th><th class="num">Продано</th><th class="num">Выручка</th></tr></thead>
+          <tbody id="table-products"></tbody>
+        </table>
+      </div>
+    </div>
+    <div>
+      <div class="section-title">category_revenue<span class="dot"></span></div>
+      <div class="card">
+        <canvas id="chartCategory"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="section grid-2b">
+    <div>
+      <div class="section-title">region_revenue<span class="dot"></span></div>
+      <div class="card">
+        <canvas id="chartRegion"></canvas>
+      </div>
+    </div>
+    <div>
+      <div class="section-title">segment_avg_order_value<span class="dot"></span></div>
+      <div class="card">
+        <canvas id="chartSegment"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>Данные синтетические, сгенерированы для демонстрации SQL + визуализации</span>
+    <span>Python · SQLite/PostgreSQL · Chart.js</span>
+  </footer>
+
+</div>
+
+<script src="_data_embed.js"></script>
+<script>
+const fmtRub = (n) => new Intl.NumberFormat('ru-RU', {maximumFractionDigits:0}).format(n) + ' \u20BD';
+const fmtNum = (n) => new Intl.NumberFormat('ru-RU').format(n);
+
+document.getElementById('kpi-revenue').textContent = fmtRub(SALES_DATA.kpi.total_revenue);
+document.getElementById('kpi-orders').textContent = fmtNum(SALES_DATA.kpi.total_orders);
+document.getElementById('kpi-aov').textContent = fmtRub(SALES_DATA.kpi.avg_order_value);
+document.getElementById('kpi-customers').textContent = fmtNum(SALES_DATA.kpi.total_customers);
+
+const monthLabels = SALES_DATA.monthly_revenue.map(r => r.month);
+const monthValues = SALES_DATA.monthly_revenue.map(r => r.revenue);
+
+const CHART_FONT = { family: "'IBM Plex Mono', monospace", size: 11 };
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.color = '#6B7280';
+
+new Chart(document.getElementById('chartMonthly'), {
+  type: 'line',
+  data: {
+    labels: monthLabels,
+    datasets: [{
+      label: 'Выручка',
+      data: monthValues,
+      borderColor: '#2954A3',
+      backgroundColor: 'rgba(41,84,163,0.08)',
+      fill: true,
+      tension: 0.3,
+      pointRadius: 3,
+      pointBackgroundColor: '#2954A3',
+      borderWidth: 2,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { ticks: { callback: v => (v/1e6).toFixed(1) + 'M', font: CHART_FONT }, grid: { color: '#EEF0F3' } },
+      x: { ticks: { font: CHART_FONT }, grid: { display: false } }
+    }
+  }
+});
+
+new Chart(document.getElementById('chartCategory'), {
+  type: 'doughnut',
+  data: {
+    labels: SALES_DATA.category_revenue.map(r => r.category),
+    datasets: [{
+      data: SALES_DATA.category_revenue.map(r => r.revenue),
+      backgroundColor: ['#2954A3','#3E74C9','#6E9BDA','#E0912E','#EAB06E','#1B8A6B'],
+      borderWidth: 2,
+      borderColor: '#FFFFFF',
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } }
+  }
+});
+
+new Chart(document.getElementById('chartRegion'), {
+  type: 'bar',
+  data: {
+    labels: SALES_DATA.region_revenue.map(r => r.region),
+    datasets: [{
+      data: SALES_DATA.region_revenue.map(r => r.revenue),
+      backgroundColor: '#2954A3',
+      borderRadius: 4,
+      maxBarThickness: 34,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { callback: v => (v/1e6).toFixed(0) + 'M', font: CHART_FONT }, grid: { color: '#EEF0F3' } },
+      y: { grid: { display: false }, ticks: { font: { size: 12 } } }
+    }
+  }
+});
+
+new Chart(document.getElementById('chartSegment'), {
+  type: 'bar',
+  data: {
+    labels: SALES_DATA.segment_aov.map(r => r.segment),
+    datasets: [{
+      label: 'Средний чек',
+      data: SALES_DATA.segment_aov.map(r => r.avg_order_value),
+      backgroundColor: '#E0912E',
+      borderRadius: 4,
+      maxBarThickness: 50,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { ticks: { callback: v => (v/1000).toFixed(0) + 'k', font: CHART_FONT }, grid: { color: '#EEF0F3' } },
+      x: { grid: { display: false }, ticks: { font: { size: 12 } } }
+    }
+  }
+});
+
+const tbody = document.getElementById('table-products');
+SALES_DATA.top_products.forEach((p, i) => {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td class="rank">${i+1}</td>
+    <td>${p.product_name}<br><span class="cat-tag">${p.category}</span></td>
+    <td class="num">${fmtNum(p.units_sold)}</td>
+    <td class="num">${fmtRub(p.revenue)}</td>
+  `;
+  tbody.appendChild(tr);
+});
+</script>
+</body>
+</html>
